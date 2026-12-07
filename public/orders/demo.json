@@ -1,0 +1,17 @@
+{
+  "id": "demo",
+  "holiday": "christmas",
+  "theme": "warm-gold",
+  "titleTop": "Merry",
+  "titleBottom": "Christmas",
+  "to": "小鹿",
+  "from": "阿宇",
+  "blessing": "All I want for Christmas is you 🎄🎅",
+  "note": "这是属于我们的第 1 个平安夜，愿暖光、雪花和好运一直围绕着你。",
+  "dateStamp": "2026 · 12 · 24",
+  "scenes": [
+    { "id": "s1", "builtinScene": "santa-tree", "label": "暖光初遇" },
+    { "id": "s2", "builtinScene": "winter-sleigh", "label": "雪夜雪橇" },
+    { "id": "s3", "builtinScene": "golden-finale", "label": "平安夜祝福" }
+  ]
+}
