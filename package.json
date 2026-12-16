@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "create-order": "node scripts/create-order.mjs"
+    "create-order": "node scripts/create-order.mjs",
+    "record:showcase": "node scripts/record-showcase.mjs --mode switch-reel",
+    "record:single": "node scripts/record-showcase.mjs --mode single"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
@@ -22,6 +24,7 @@
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.7.3",
     "vite": "^6.1.0"
   }
