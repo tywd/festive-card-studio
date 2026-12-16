@@ -26,6 +26,18 @@
   - 跨年、元旦、春节、生日等主题的夜空氛围层与高潮瞬间；
   - 短视频前 3 秒吸睛开场与结尾升华。
 
+### 3. 圣诞 / 3D 粒子圣诞树 / 冬季氛围（均附可直接打开的线上案例）⭐
+
+| 名称 | 效果亮点 | 完整 GitHub 地址 | 线上实时案例 |
+|---|---|---|---|
+| **Christmas-tree (gzhang33)** | React + R3F 呼吸感 3D 粒子圣诞树，点击/交互可将粒子炸散成**漂浮回忆照片星海**，非常适合和拍立得贺卡结合 | https://github.com/gzhang33/Christmas-tree | https://christmas-tree-nu.vercel.app |
+| **christmas-tree-3d (Lone3m-tech)** | 3D 粒子圣诞树交互体验（自带国内直连演示） | https://github.com/Lone3m-tech/christmas-tree-3d | 国内：https://simplemkt.cn/zh/lab/christmas-tree-3d/<br>海外：https://simplemkt.cc/en/lab/christmas-tree-3d/ |
+| **christmas-threejs (ektogamat)** | Three.js + R3F + 高斯泼溅 + 自定义 Shader 沉浸式圣诞雪景 | https://github.com/ektogamat/christmas-threejs | https://threejs-christmas.vercel.app/ |
+| **snow-globe (vcruz305)** | 纯代码生成的 3D 圣诞水晶雪花球（微缩发光小屋、圣诞老人雪橇、GPU 漩涡飘雪），零外部贴图资产 | https://github.com/vcruz305/snow-globe | https://vcruz305.github.io/snow-globe/ |
+| **react-weather-effects** | React + Three.js 3D 飘雪/暴风雪粒子场景（可调风雪强度） | https://github.com/rauschermate/react-weather-effects | https://react-weather-effects.vercel.app/ |
+| **react-snowfall** | 极轻 React Canvas 飘雪组件，支持自定义雪花图案/颜色/风速，微信端极省性能 | https://github.com/cahilfoley/react-snowfall | https://cahilfoley.github.io/react-snowfall/ |
+| **magic-snowflakes** | 零依赖多造型雪花飘落动画，配置简单、移动端流畅 | https://github.com/hcodes/snowflakes | https://hcodes.github.io/snowflakes/ |
+
 ---
 
 ## 二、重点候选（高颜值组件 / 3D 藏卡 / 动漫角色 / 3D 粒子）
