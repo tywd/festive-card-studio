@@ -2,9 +2,10 @@
 
 可定制动效节日电子贺卡与 9:16 短视频展示模板工作室（首发圣诞/平安夜 MVP，支持后续扩展至元旦、春节、情人节、生日）。
 
-## 规划文档
+## 规划与参考文档
 
-详见 [docs/christmas-ecard-video-plan.md](./docs/christmas-ecard-video-plan.md)。
+- 项目计划：[docs/christmas-ecard-video-plan.md](./docs/christmas-ecard-video-plan.md)
+- 动画库与视觉特效参考收藏：[docs/animation-libraries.md](./docs/animation-libraries.md)
 
 ## 本地运行
 
