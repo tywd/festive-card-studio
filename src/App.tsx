@@ -11,11 +11,11 @@ import { StudioDrawer } from './components/StudioDrawer';
 import { TemplateSwitcherBar } from './components/TemplateSwitcherBar';
 import { DEFAULT_ORDER, TEMPLATE_CATALOG, THEME_PALETTES } from './config/defaultOrder';
 import { parseRuntimeFlags, resolveOrderFromUrl } from './config/urlConfig';
+import FireworksCinemaTemplate from './templates/FireworksCinemaTemplate';
+import HoloCollectibleTemplate from './templates/HoloCollectibleTemplate';
 import type { BgmTrackId, CardOrderConfig, TemplateId } from './types/card';
 
 const StardustTreeTemplate = lazy(() => import('./templates/StardustTreeTemplate'));
-const HoloCollectibleTemplate = lazy(() => import('./templates/HoloCollectibleTemplate'));
-const FireworksCinemaTemplate = lazy(() => import('./templates/FireworksCinemaTemplate'));
 
 type PlayPhase =
   | 'idle'

@@ -4,7 +4,7 @@ import type { FireworksOptions } from 'fireworks-js';
 import { PolaroidCard } from '../components/PolaroidCard';
 import { HOLIDAY_PRESETS } from '../config/defaultOrder';
 import type { CardOrderConfig, ThemeId } from '../types/card';
-import { fireCelebrationBurst, fireOpeningConfetti } from '../utils/confetti';
+import { fireCelebrationBurst } from '../utils/confetti';
 
 export interface FireworksCinemaTemplateProps {
   order: CardOrderConfig;
@@ -22,34 +22,33 @@ function getFireworksOptions(theme: ThemeId): FireworksOptions {
 
   return {
     hue: hueByTheme[theme],
-    delay: { min: 26, max: 52 },
-    rocketsPoint: { min: 25, max: 75 },
-    opacity: 0.45,
+    delay: { min: 22, max: 42 },
+    rocketsPoint: { min: 24, max: 76 },
+    opacity: 0.42,
     acceleration: 1.03,
     friction: 0.97,
     gravity: 1.38,
-    particles: 68,
+    particles: 58,
     traceLength: 3,
-    traceSpeed: 9,
+    traceSpeed: 10,
     explosion: 6,
-    intensity: 22,
-    flickering: 52,
+    intensity: 24,
+    flickering: 48,
     lineStyle: 'round',
     lineWidth: {
-      explosion: { min: 1.4, max: 3.4 },
-      trace: { min: 0.8, max: 1.8 },
+      explosion: { min: 1.5, max: 3.2 },
+      trace: { min: 0.9, max: 1.8 },
     },
-    brightness: { min: 56, max: 88 },
-    decay: { min: 0.014, max: 0.028 },
+    brightness: { min: 58, max: 90 },
+    decay: { min: 0.015, max: 0.028 },
     mouse: { click: false, move: false, max: 2 },
     autoresize: true,
   };
 }
 
 /**
- * Template 3: Cinematic Fireworks Night Sky + Frosted Glass Greeting Letter
- * - Powered by fireworks-js real particle bursts + canvas-confetti finale.
- * - Universal across Christmas Eve, New Year, Spring Festival, and Birthday.
+ * Template 3: Cinematic Fireworks Night Sky + Translucent Glass Greeting Letter
+ * - Staggered firework launches & lightweight translucent card (no heavy live blur stall over 60fps canvas).
  * - Tap anywhere in the night sky to launch a live firework!
  */
 export default function FireworksCinemaTemplate({
@@ -65,7 +64,7 @@ export default function FireworksCinemaTemplate({
 
   const holidayMeta = HOLIDAY_PRESETS[order.holiday];
 
-  // Mount fireworks-js instance
+  // Mount fireworks-js instance once per theme
   useEffect(() => {
     const container = skyRef.current;
     if (!container) return;
@@ -83,7 +82,7 @@ export default function FireworksCinemaTemplate({
     };
   }, [order.theme, isOpened]);
 
-  // Choreograph opening volley + frosted glass letter reveal
+  // Smooth staggered opening choreography without single-frame canvas spike
   useEffect(() => {
     if (!isOpened) {
       setLetterEntered(false);
@@ -97,37 +96,37 @@ export default function FireworksCinemaTemplate({
     const timers: number[] = [];
     const fw = fwRef.current;
 
-    if (fw) {
-      fw.start();
-      timers.push(
-        window.setTimeout(() => {
-          fw.launch(3);
-          fireOpeningConfetti(order.theme);
-        }, 180)
-      );
-      timers.push(
-        window.setTimeout(() => {
-          fw.launch(2);
-        }, 950)
-      );
-    }
+    const rafId = window.requestAnimationFrame(() => {
+      if (fw) {
+        fw.start();
+        fw.launch(2);
+      }
+    });
 
     timers.push(
       window.setTimeout(() => {
         setLetterEntered(true);
-      }, 1150)
+        fwRef.current?.launch(2);
+      }, 420)
+    );
+
+    timers.push(
+      window.setTimeout(() => {
+        fwRef.current?.launch(2);
+      }, 1200)
     );
 
     if (autoplayMode) {
       timers.push(
         window.setTimeout(() => {
-          fwRef.current?.launch(4);
+          fwRef.current?.launch(3);
           fireCelebrationBurst(order.theme, { x: 0.5, y: 0.48 });
-        }, 5600)
+        }, 5200)
       );
     }
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       timers.forEach((id) => window.clearTimeout(id));
     };
   }, [isOpened, autoplayMode, replayKey, order.theme]);
@@ -139,7 +138,10 @@ export default function FireworksCinemaTemplate({
 
   const handleSalvo = (e: React.MouseEvent) => {
     e.stopPropagation();
-    fwRef.current?.launch(4);
+    fwRef.current?.launch(3);
+    window.setTimeout(() => {
+      fwRef.current?.launch(2);
+    }, 340);
     fireCelebrationBurst(order.theme, { x: 0.5, y: 0.56 });
   };
 
@@ -169,7 +171,6 @@ export default function FireworksCinemaTemplate({
           </linearGradient>
         </defs>
         <rect x="0" y="30" width="430" height="140" fill="url(#horizonGlow)" />
-        {/* Rolling snow hill silhouettes */}
         <path
           d="M0 132 Q115 96 225 124 T430 112 L430 170 L0 170 Z"
           fill="rgba(12, 13, 24, 0.72)"
@@ -178,7 +179,6 @@ export default function FireworksCinemaTemplate({
           d="M0 144 Q90 120 198 142 T430 134 L430 170 L0 170 Z"
           fill="#090a14"
         />
-        {/* Pine tree silhouettes */}
         <g fill="#0c0e1b">
           <polygon points="36,138 22,158 50,158" />
           <polygon points="36,125 25,144 47,144" />
@@ -187,7 +187,6 @@ export default function FireworksCinemaTemplate({
           <polygon points="354,118 342,139 366,139" />
           <polygon points="396,138 382,160 410,160" />
         </g>
-        {/* Cozy warm glowing cabin windows */}
         <g fill="#ffd98a" opacity="0.88">
           <rect x="118" y="139" width="24" height="18" fill="#101222" />
           <polygon points="114,139 130,127 146,139" fill="#141628" />

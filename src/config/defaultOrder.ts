@@ -144,15 +144,15 @@ export const TEMPLATE_CATALOG: Record<TemplateId, TemplateMeta> = {
 };
 
 export const TEMPLATE_LIST: TemplateMeta[] = [
+  TEMPLATE_CATALOG['cyber-holo-tree'],
+  TEMPLATE_CATALOG['holo-collectible'],
+  TEMPLATE_CATALOG['fireworks-cinema'],
   TEMPLATE_CATALOG['stardust-tree'],
   TEMPLATE_CATALOG['crystal-snowglobe'],
   TEMPLATE_CATALOG['aurora-pine'],
-  TEMPLATE_CATALOG['cyber-holo-tree'],
   TEMPLATE_CATALOG['sakura-rose-tree'],
   TEMPLATE_CATALOG['galaxy-vortex-tree'],
   TEMPLATE_CATALOG['gingerbread-lantern-tree'],
-  TEMPLATE_CATALOG['holo-collectible'],
-  TEMPLATE_CATALOG['fireworks-cinema'],
   TEMPLATE_CATALOG['felt-diorama'],
 ];
 
@@ -249,8 +249,8 @@ export const DEFAULT_ORDER: CardOrderConfig = {
   id: 'demo-festive-2026',
   holiday: 'christmas',
   theme: 'warm-gold',
-  template: 'crystal-snowglobe',
-  bgmTrack: 'silent-night',
+  template: 'cyber-holo-tree',
+  bgmTrack: 'jingle-bells',
   titleTop: 'Merry',
   titleBottom: 'Christmas',
   to: '最可爱的你',
