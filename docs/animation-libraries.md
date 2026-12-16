@@ -91,3 +91,17 @@
 1. **按主题按需加载**：优先用轻量 Canvas 2D（`canvas-confetti`、`fireworks-js`）+ 纯 CSS 3D（全息镭射/视差）+ React 物理动效（`motion`）打底，保证微信内置浏览器首屏秒开；引入 Three.js / WebGL 效果时走动态 `import()` 按主题懒加载。
 2. **性能降级**：检测 `prefers-reduced-motion` 与低端机帧率，动态下调粒子数量与渲染 DPR。
 3. **录屏模式兼容**：所有开箱礼花、烟花节奏需同时支持手动点击触发和 `?autoplay=1` 自动卡点播放，方便后续 Playwright / Remotion 自动合成 9:16 展示视频。
+
+---
+
+## 五、圣诞配乐与开源音频资源（GitHub + 免版权音频源）
+
+> GitHub 仓库多托管音效面板代码、乐谱/音符数组或轻量素材；实际商用高音质 MP3 可放进本仓 `public/audio/` 或配置 `bgmUrl`，同时本仓 [src/audio/festiveSynth.ts](../src/audio/festiveSynth.ts) 已内置 **7 首经典圣诞/跨年多音色八音盒配乐**（零外链、微信秒播）。
+
+| 资源 | 说明 | 链接 |
+|---|---|---|
+| **christmas-soundboard** | 开源离线圣诞音效/颂歌 Web 音效板（300+ 节日音效与铃声） | https://github.com/mayerwin/christmas-soundboard |
+| **arduino_christmas_music** | 数十首经典圣诞曲目旋律频率与节拍数组参考 | https://github.com/jwolle1/arduino_christmas_music |
+| **Christmas-Songs** | 公版圣诞颂歌乐谱与和弦集（ChordPro 格式） | https://github.com/pathawks/Christmas-Songs |
+| **Incompetech (Kevin MacLeod)** | 知名 CC 许可免费节日/圣诞背景音乐 MP3 | https://incompetech.com/ |
+| **Freesound / Wikimedia Commons** | 开源与公版圣诞管弦乐、八音盒与雪橇铃声素材库 | https://freesound.org/ · https://commons.wikimedia.org/ |
