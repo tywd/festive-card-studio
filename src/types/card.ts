@@ -2,6 +2,27 @@ export type HolidayType = 'christmas' | 'newyear' | 'spring' | 'valentine' | 'bi
 
 export type ThemeId = 'warm-gold' | 'winter-pastel' | 'midnight-glow';
 
+export type TemplateId =
+  | 'stardust-tree'
+  | 'crystal-snowglobe'
+  | 'aurora-pine'
+  | 'cyber-holo-tree'
+  | 'sakura-rose-tree'
+  | 'galaxy-vortex-tree'
+  | 'gingerbread-lantern-tree'
+  | 'holo-collectible'
+  | 'fireworks-cinema'
+  | 'felt-diorama';
+
+export type BgmTrackId =
+  | 'we-wish'
+  | 'jingle-bells'
+  | 'silent-night'
+  | 'carol-of-bells'
+  | 'o-christmas-tree'
+  | 'deck-the-halls'
+  | 'auld-lang-syne';
+
 export type BuiltinSceneId = 'santa-tree' | 'winter-sleigh' | 'golden-finale';
 
 export interface SceneItem {
@@ -18,12 +39,17 @@ export interface PolaroidPhoto {
   url: string;
   caption?: string;
   date?: string;
+  note?: string;
 }
 
 export interface CardOrderConfig {
   id: string;
   holiday: HolidayType;
   theme: ThemeId;
+  /** Visual card template style */
+  template: TemplateId;
+  /** Built-in Christmas/Festive synthesizer track (used unless bgmUrl overrides it) */
+  bgmTrack?: BgmTrackId;
   /** Top festive title line 1 (e.g. "Merry") */
   titleTop: string;
   /** Top festive title line 2 (e.g. "Christmas") */
@@ -32,15 +58,17 @@ export interface CardOrderConfig {
   to: string;
   /** Sender name */
   from: string;
-  /** Primary lower-third animated blessing (reference: "All I want for Christmas is you 🎄🎅") */
+  /** Primary animated blessing */
   blessing: string;
-  /** Secondary personal Chinese/English warm note shown after opening */
+  /** Secondary personal Chinese/English warm note */
   note: string;
   /** Optional custom buyer Polaroid photo */
   photo?: PolaroidPhoto;
-  /** Optional custom MP3/M4A BGM URL; falls back to built-in cozy Web Audio Christmas music box */
+  /** Optional gallery of buyer Polaroid photos hung on 3D Christmas tree ornaments */
+  photos?: PolaroidPhoto[];
+  /** Optional custom MP3/M4A BGM URL; falls back to built-in multi-track Web Audio synthesizer */
   bgmUrl?: string;
-  /** Ordered scenes for the 10s showcase cadence & interactive swipe */
+  /** Ordered scenes for the felt-diorama 10s showcase cadence & interactive swipe */
   scenes: SceneItem[];
   /** Date stamp printed on the envelope/seal */
   dateStamp?: string;

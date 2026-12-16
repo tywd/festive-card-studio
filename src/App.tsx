@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FestiveAudioEngine } from './audio/festiveSynth';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { BGM_TRACK_LIST, BGM_TRACKS, FestiveAudioEngine } from './audio/festiveSynth';
 import { AtmosphereCanvas } from './components/AtmosphereCanvas';
 import { CamcorderHud } from './components/CamcorderHud';
 import { CandyTitle } from './components/CandyTitle';
@@ -8,9 +8,14 @@ import { FloatingBlessing } from './components/FloatingBlessing';
 import { OpeningRitual } from './components/OpeningRitual';
 import { PolaroidCard } from './components/PolaroidCard';
 import { StudioDrawer } from './components/StudioDrawer';
-import { DEFAULT_ORDER, THEME_PALETTES } from './config/defaultOrder';
+import { TemplateSwitcherBar } from './components/TemplateSwitcherBar';
+import { DEFAULT_ORDER, TEMPLATE_CATALOG, THEME_PALETTES } from './config/defaultOrder';
 import { parseRuntimeFlags, resolveOrderFromUrl } from './config/urlConfig';
-import type { CardOrderConfig } from './types/card';
+import type { BgmTrackId, CardOrderConfig, TemplateId } from './types/card';
+
+const StardustTreeTemplate = lazy(() => import('./templates/StardustTreeTemplate'));
+const HoloCollectibleTemplate = lazy(() => import('./templates/HoloCollectibleTemplate'));
+const FireworksCinemaTemplate = lazy(() => import('./templates/FireworksCinemaTemplate'));
 
 type PlayPhase =
   | 'idle'
@@ -33,6 +38,7 @@ export function App() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [showSafeZone, setShowSafeZone] = useState(false);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [replayKey, setReplayKey] = useState(0);
 
   const audioRef = useRef<FestiveAudioEngine | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -48,7 +54,7 @@ export function App() {
     timersRef.current.push(id);
   }, []);
 
-  // Load order configuration from ?c= or ?o=
+  // Load order configuration from ?c=, ?o=, ?tpl=, or ?bgm=
   useEffect(() => {
     let mounted = true;
     void resolveOrderFromUrl().then(({ order: resolved }) => {
@@ -63,7 +69,7 @@ export function App() {
 
   // Initialize audio engine & WeChat JSBridge auto-unlock helper
   useEffect(() => {
-    const engine = new FestiveAudioEngine(order.bgmUrl);
+    const engine = new FestiveAudioEngine(order.bgmUrl, order.bgmTrack || 'we-wish');
     audioRef.current = engine;
 
     const onWeixinReady = () => {
@@ -84,16 +90,22 @@ export function App() {
     audioRef.current?.setBgmUrl(order.bgmUrl);
   }, [order.bgmUrl]);
 
-  // Reference-inspired 10s motion choreography timeline
+  useEffect(() => {
+    if (order.bgmTrack) {
+      audioRef.current?.setTrack(order.bgmTrack);
+    }
+  }, [order.bgmTrack]);
+
+  // Choreography timeline (drives both felt-diorama scenes and 3D/interactive templates)
   const runChoreography = useCallback(
     (startAudio: boolean) => {
       clearTimers();
+      setReplayKey((k) => k + 1);
 
       if (startAudio && audioRef.current) {
         void audioRef.current.start().then(setIsPlayingAudio);
       }
 
-      // 0.00s: Dark warm bokeh lead-in
       setPhase('lead-in');
       setActiveSceneIndex(0);
       setBokehBreath(true);
@@ -102,41 +114,34 @@ export function App() {
       setShowBlessing(false);
       setShowNote(false);
 
-      // 0.35s: Scene 1 enters with blur-to-sharp Rack Focus + Camcorder HUD
       schedule(() => {
         setPhase('scene-1');
         setBokehBreath(false);
       }, 350);
 
-      // 0.45s: Release rack-focus blur smoothly to crisp focus
       schedule(() => {
         setRackFocus(false);
       }, 450);
 
-      // 1.15s: Top candy-bubble "☆ Merry ☆ Christmas" pops in
       schedule(() => {
         setShowTitle(true);
       }, 1150);
 
-      // 2.85s: Camcorder HUD exits, cross-dissolve to Scene 2 + scattered-letter blessing starts
       schedule(() => {
         setPhase('scene-2');
         setActiveSceneIndex(1);
         setShowBlessing(true);
       }, 2850);
 
-      // 4.40s: Warm personal recipient note card fades in smoothly
       schedule(() => {
         setShowNote(true);
       }, 4400);
 
-      // 5.80s: Signature dark warm golden bokeh mid-beat breath (title & blessing persist)
       schedule(() => {
         setPhase('bokeh-breath');
         setBokehBreath(true);
       }, 5800);
 
-      // 6.55s: Scene 3 golden-hour finale reveals
       schedule(() => {
         setPhase('scene-3');
         setActiveSceneIndex(2);
@@ -146,7 +151,6 @@ export function App() {
     [clearTimers, schedule]
   );
 
-  // Autoplay mode for automated 9:16 video recording (?autoplay=1)
   useEffect(() => {
     if (flags.autoplayMode) {
       runChoreography(false);
@@ -186,6 +190,18 @@ export function App() {
     setIsPlayingAudio(next);
   };
 
+  const handleCycleTrack = async () => {
+    const currentId: BgmTrackId = order.bgmTrack || 'we-wish';
+    const idx = BGM_TRACK_LIST.findIndex((t) => t.id === currentId);
+    const nextTrack = BGM_TRACK_LIST[(idx + 1) % BGM_TRACK_LIST.length];
+    setOrder((prev) => ({ ...prev, bgmTrack: nextTrack.id }));
+    audioRef.current?.setTrack(nextTrack.id);
+    if (!isPlayingAudio && audioRef.current) {
+      const started = await audioRef.current.start();
+      setIsPlayingAudio(started);
+    }
+  };
+
   const handleSelectScene = (index: number) => {
     clearTimers();
     setBokehBreath(false);
@@ -197,12 +213,24 @@ export function App() {
     setActiveSceneIndex(index);
   };
 
+  const handleSelectTemplate = (nextTemplate: TemplateId) => {
+    const nextBgm = TEMPLATE_CATALOG[nextTemplate].defaultBgm;
+    setOrder((prev) => ({ ...prev, template: nextTemplate, bgmTrack: nextBgm }));
+    audioRef.current?.setTrack(nextBgm);
+    if (phase !== 'idle') {
+      runChoreography(false);
+    }
+  };
+
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (order.template !== 'felt-diorama') return;
     touchStartXRef.current = e.touches[0]?.clientX ?? null;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (phase === 'idle' || touchStartXRef.current === null) return;
+    if (order.template !== 'felt-diorama' || phase === 'idle' || touchStartXRef.current === null) {
+      return;
+    }
     const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
     const delta = endX - touchStartXRef.current;
     touchStartXRef.current = null;
@@ -214,9 +242,12 @@ export function App() {
   };
 
   const palette = THEME_PALETTES[order.theme];
+  const tplMeta = TEMPLATE_CATALOG[order.template];
+  const activeTrack = BGM_TRACKS[order.bgmTrack || tplMeta.defaultBgm] || BGM_TRACKS['we-wish'];
   const isOpened = phase !== 'idle';
   const showCamcorderHud = phase === 'scene-1';
   const hideScenesForBokeh = phase === 'idle' || phase === 'lead-in' || phase === 'bokeh-breath';
+  const showTemplateSwitcher = !flags.autoplayMode && (!flags.isCustomDelivery || flags.studioMode);
 
   return (
     <main
@@ -235,89 +266,149 @@ export function App() {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Base dark espresso/midnight bokeh canvas floor */}
-        <div className="stage-dark-floor" />
-
-        {/* Multi-scene 2.5D felt dioramas (faded down cleanly during dark bokeh breath) */}
-        <div className={`scenes-wrapper ${hideScenesForBokeh ? 'scenes-wrapper--dimmed' : ''}`}>
-          {order.scenes.map((scene, idx) => (
-            <FeltSceneDiorama
-              key={scene.id}
-              scene={scene}
-              theme={order.theme}
-              active={idx === activeSceneIndex}
-              rackFocus={idx === 0 && rackFocus}
-              parallaxX={parallax.x}
-              parallaxY={parallax.y}
-            />
-          ))}
-        </div>
-
-        {/* Continuous GPU-light Canvas snow + warm golden Bokeh + twinkling stardust */}
-        <AtmosphereCanvas
-          theme={order.theme}
-          bokehBoost={bokehBreath}
-          parallaxX={parallax.x}
-          parallaxY={parallax.y}
-        />
-
-        {/* Opening Camcorder Viewfinder HUD (0.35s–2.85s) */}
-        <CamcorderHud visible={showCamcorderHud} dateStamp={order.dateStamp} />
-
-        {/* Safe-zone framed content overlay (top >= 12%, bottom >= 22% for Shorts/XHS/WeChat) */}
-        <div className="safe-zone-layer">
-          <CandyTitle
-            topText={order.titleTop}
-            bottomText={order.titleBottom}
-            visible={showTitle}
+        {/* Scrollable 10-Template Switcher Bar (preview & studio mode) */}
+        {showTemplateSwitcher && (
+          <TemplateSwitcherBar
+            activeTemplate={order.template}
+            onSelectTemplate={handleSelectTemplate}
           />
+        )}
 
-          <div className="stage-middle-slot">
-            {order.photo?.url && (
-              <PolaroidCard photo={order.photo} visible={showNote && !bokehBreath} />
-            )}
-          </div>
+        {/* Render Active Template */}
+        {order.template === 'felt-diorama' ? (
+          <>
+            <div className="stage-dark-floor" />
 
-          <FloatingBlessing
-            blessing={order.blessing}
-            to={order.to}
-            from={order.from}
-            note={order.note}
-            showBlessing={showBlessing}
-            showNote={showNote}
-          />
-        </div>
-
-        {/* Minimal floating audio + scene dots + replay bar (hidden in autoplay recording mode) */}
-        {isOpened && !flags.autoplayMode && (
-          <div className="floating-controls">
-            <button
-              type="button"
-              className={`ctrl-pill ${isPlayingAudio ? 'ctrl-pill--active' : ''}`}
-              onClick={handleToggleAudio}
-              aria-label={isPlayingAudio ? '暂停音乐' : '播放音乐'}
-            >
-              <span className="music-bars" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>{isPlayingAudio ? '音乐盒' : '已静音'}</span>
-            </button>
-
-            <div className="scene-dots" role="tablist" aria-label="切换贺卡场景">
+            <div className={`scenes-wrapper ${hideScenesForBokeh ? 'scenes-wrapper--dimmed' : ''}`}>
               {order.scenes.map((scene, idx) => (
-                <button
+                <FeltSceneDiorama
                   key={scene.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === activeSceneIndex}
-                  className={`scene-dot ${idx === activeSceneIndex ? 'scene-dot--active' : ''}`}
-                  onClick={() => handleSelectScene(idx)}
-                  title={scene.label || `场景 ${idx + 1}`}
+                  scene={scene}
+                  theme={order.theme}
+                  active={idx === activeSceneIndex}
+                  rackFocus={idx === 0 && rackFocus}
+                  parallaxX={parallax.x}
+                  parallaxY={parallax.y}
                 />
               ))}
             </div>
+
+            <AtmosphereCanvas
+              theme={order.theme}
+              bokehBoost={bokehBreath}
+              parallaxX={parallax.x}
+              parallaxY={parallax.y}
+            />
+
+            <CamcorderHud visible={showCamcorderHud} dateStamp={order.dateStamp} />
+
+            <div className="safe-zone-layer">
+              <CandyTitle
+                topText={order.titleTop}
+                bottomText={order.titleBottom}
+                visible={showTitle}
+              />
+
+              <div className="stage-middle-slot">
+                {order.photo?.url && (
+                  <PolaroidCard photo={order.photo} visible={showNote && !bokehBreath} />
+                )}
+              </div>
+
+              <FloatingBlessing
+                blessing={order.blessing}
+                to={order.to}
+                from={order.from}
+                note={order.note}
+                showBlessing={showBlessing}
+                showNote={showNote}
+              />
+            </div>
+          </>
+        ) : (
+          <Suspense
+            fallback={
+              <div className="tpl-loading-shell">
+                <div className="tpl-loading-orb" />
+                <span>正在点亮 3D 粒子星海...</span>
+              </div>
+            }
+          >
+            {tplMeta.is3DParticle && (
+              <StardustTreeTemplate
+                order={order}
+                isOpened={isOpened}
+                autoplayMode={flags.autoplayMode}
+                replayKey={replayKey}
+                onOrnamentTap={() => audioRef.current?.playOrnamentChime()}
+              />
+            )}
+            {order.template === 'holo-collectible' && (
+              <HoloCollectibleTemplate
+                order={order}
+                isOpened={isOpened}
+                autoplayMode={flags.autoplayMode}
+                replayKey={replayKey}
+                parallax={parallax}
+              />
+            )}
+            {order.template === 'fireworks-cinema' && (
+              <FireworksCinemaTemplate
+                order={order}
+                isOpened={isOpened}
+                autoplayMode={flags.autoplayMode}
+                replayKey={replayKey}
+              />
+            )}
+          </Suspense>
+        )}
+
+        {/* Minimal floating audio + track switcher + scene dots + replay bar */}
+        {isOpened && !flags.autoplayMode && (
+          <div className="floating-controls">
+            <div className="ctrl-audio-group">
+              <button
+                type="button"
+                className={`ctrl-pill ${isPlayingAudio ? 'ctrl-pill--active' : ''}`}
+                onClick={handleToggleAudio}
+                aria-label={isPlayingAudio ? '暂停音乐' : '播放音乐'}
+              >
+                <span className="music-bars" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span>{isPlayingAudio ? activeTrack.name : '已静音'}</span>
+              </button>
+
+              {!order.bgmUrl && (
+                <button
+                  type="button"
+                  className="ctrl-pill ctrl-pill--icon"
+                  onClick={handleCycleTrack}
+                  title={`切换圣诞配乐（当前：${activeTrack.name} · ${activeTrack.timbreLabel}）`}
+                  aria-label="切换下一首圣诞配乐"
+                >
+                  🎵 切歌
+                </button>
+              )}
+            </div>
+
+            {order.template === 'felt-diorama' && (
+              <div className="scene-dots" role="tablist" aria-label="切换贺卡场景">
+                {order.scenes.map((scene, idx) => (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeSceneIndex}
+                    className={`scene-dot ${idx === activeSceneIndex ? 'scene-dot--active' : ''}`}
+                    onClick={() => handleSelectScene(idx)}
+                    title={scene.label || `场景 ${idx + 1}`}
+                  />
+                ))}
+              </div>
+            )}
 
             <button
               type="button"
@@ -330,11 +421,13 @@ export function App() {
           </div>
         )}
 
-        {/* Interactive opening ritual (unlocks audio cleanly on tap) */}
+        {/* Interactive opening ritual */}
         {phase === 'idle' && (
           <OpeningRitual
             to={order.to}
             from={order.from}
+            holiday={order.holiday}
+            template={order.template}
             dateStamp={order.dateStamp}
             onOpen={() => runChoreography(true)}
           />

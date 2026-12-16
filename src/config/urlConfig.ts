@@ -1,8 +1,23 @@
-import type { CardOrderConfig, ThemeId } from '../types/card';
-import { DEFAULT_ORDER, THEME_PALETTES } from './defaultOrder';
+import { BGM_TRACKS } from '../audio/festiveSynth';
+import type {
+  BgmTrackId,
+  CardOrderConfig,
+  HolidayType,
+  TemplateId,
+  ThemeId,
+} from '../types/card';
+import {
+  DEFAULT_ORDER,
+  HOLIDAY_PRESETS,
+  TEMPLATE_CATALOG,
+  THEME_PALETTES,
+} from './defaultOrder';
 
 export interface CompactOrderPayload {
   id?: string;
+  hol?: HolidayType;
+  tpl?: TemplateId;
+  bgm?: BgmTrackId;
   t?: ThemeId;
   tt?: string;
   tb?: string;
@@ -13,6 +28,7 @@ export interface CompactOrderPayload {
   dt?: string;
   pu?: string;
   pc?: string;
+  ps?: Array<{ u: string; c?: string }>;
   bg?: string;
   imgs?: string[];
 }
@@ -39,6 +55,9 @@ function base64UrlToBytes(input: string): Uint8Array {
 export function encodeOrderToShortParam(order: CardOrderConfig): string {
   const payload: CompactOrderPayload = {
     id: order.id !== DEFAULT_ORDER.id ? order.id : undefined,
+    hol: order.holiday !== DEFAULT_ORDER.holiday ? order.holiday : undefined,
+    tpl: order.template !== DEFAULT_ORDER.template ? order.template : undefined,
+    bgm: order.bgmTrack && order.bgmTrack !== DEFAULT_ORDER.bgmTrack ? order.bgmTrack : undefined,
     t: order.theme !== DEFAULT_ORDER.theme ? order.theme : undefined,
     tt: order.titleTop !== DEFAULT_ORDER.titleTop ? order.titleTop : undefined,
     tb: order.titleBottom !== DEFAULT_ORDER.titleBottom ? order.titleBottom : undefined,
@@ -49,6 +68,9 @@ export function encodeOrderToShortParam(order: CardOrderConfig): string {
     dt: order.dateStamp !== DEFAULT_ORDER.dateStamp ? order.dateStamp : undefined,
     pu: order.photo?.url || undefined,
     pc: order.photo?.caption || undefined,
+    ps: order.photos?.length
+      ? order.photos.map((p) => ({ u: p.url, c: p.caption }))
+      : undefined,
     bg: order.bgmUrl || undefined,
     imgs: order.scenes.some((s) => s.imageUrl)
       ? order.scenes.map((s) => s.imageUrl || '')
@@ -67,12 +89,23 @@ export function decodeShortParam(encoded: string): Partial<CardOrderConfig> | nu
     const parsed = JSON.parse(jsonStr) as CompactOrderPayload;
     const theme: ThemeId =
       parsed.t && parsed.t in THEME_PALETTES ? parsed.t : DEFAULT_ORDER.theme;
+    const template: TemplateId =
+      parsed.tpl && parsed.tpl in TEMPLATE_CATALOG ? parsed.tpl : DEFAULT_ORDER.template;
+    const holiday: HolidayType =
+      parsed.hol && parsed.hol in HOLIDAY_PRESETS ? parsed.hol : DEFAULT_ORDER.holiday;
+    const bgmTrack: BgmTrackId =
+      parsed.bgm && parsed.bgm in BGM_TRACKS
+        ? parsed.bgm
+        : TEMPLATE_CATALOG[template].defaultBgm;
     const scenes = DEFAULT_ORDER.scenes.map((scene, idx) => ({
       ...scene,
       imageUrl: parsed.imgs?.[idx] || undefined,
     }));
     return {
       id: parsed.id || DEFAULT_ORDER.id,
+      holiday,
+      template,
+      bgmTrack,
       theme,
       titleTop: parsed.tt || DEFAULT_ORDER.titleTop,
       titleBottom: parsed.tb || DEFAULT_ORDER.titleBottom,
@@ -83,7 +116,10 @@ export function decodeShortParam(encoded: string): Partial<CardOrderConfig> | nu
       dateStamp: parsed.dt || DEFAULT_ORDER.dateStamp,
       bgmUrl: parsed.bg || undefined,
       photo: parsed.pu
-        ? { url: parsed.pu, caption: parsed.pc || 'Merry Christmas' }
+        ? { url: parsed.pu, caption: parsed.pc || `${parsed.tt || 'Festive'} Memory` }
+        : undefined,
+      photos: parsed.ps?.length
+        ? parsed.ps.map((p) => ({ url: p.u, caption: p.c }))
         : undefined,
       scenes,
     };
@@ -96,9 +132,24 @@ export function mergeOrderConfig(partial: Partial<CardOrderConfig> | null): Card
   if (!partial) return DEFAULT_ORDER;
   const theme: ThemeId =
     partial.theme && partial.theme in THEME_PALETTES ? partial.theme : DEFAULT_ORDER.theme;
+  const template: TemplateId =
+    partial.template && partial.template in TEMPLATE_CATALOG
+      ? partial.template
+      : DEFAULT_ORDER.template;
+  const holiday: HolidayType =
+    partial.holiday && partial.holiday in HOLIDAY_PRESETS
+      ? partial.holiday
+      : DEFAULT_ORDER.holiday;
+  const bgmTrack: BgmTrackId =
+    partial.bgmTrack && partial.bgmTrack in BGM_TRACKS
+      ? partial.bgmTrack
+      : TEMPLATE_CATALOG[template].defaultBgm;
   return {
     ...DEFAULT_ORDER,
     ...partial,
+    holiday,
+    template,
+    bgmTrack,
     theme,
     scenes: partial.scenes?.length ? partial.scenes : DEFAULT_ORDER.scenes,
   };
@@ -109,41 +160,68 @@ export interface RuntimeFlags {
   autoplayMode: boolean;
   orderId: string | null;
   encodedConfig: string | null;
+  templateOverride: TemplateId | null;
+  bgmOverride: BgmTrackId | null;
+  isCustomDelivery: boolean;
 }
 
 export function parseRuntimeFlags(search: string = window.location.search): RuntimeFlags {
   const params = new URLSearchParams(search);
+  const rawTpl = params.get('tpl');
+  const templateOverride: TemplateId | null =
+    rawTpl && rawTpl in TEMPLATE_CATALOG ? (rawTpl as TemplateId) : null;
+  const rawBgm = params.get('bgm');
+  const bgmOverride: BgmTrackId | null =
+    rawBgm && rawBgm in BGM_TRACKS ? (rawBgm as BgmTrackId) : null;
+  const orderId = params.get('o');
+  const encodedConfig = params.get('c');
   return {
     studioMode: params.get('studio') === '1',
     autoplayMode: params.get('autoplay') === '1',
-    orderId: params.get('o'),
-    encodedConfig: params.get('c'),
+    orderId,
+    encodedConfig,
+    templateOverride,
+    bgmOverride,
+    isCustomDelivery: Boolean(orderId || encodedConfig),
   };
 }
 
 export async function resolveOrderFromUrl(
   search: string = window.location.search
 ): Promise<{ order: CardOrderConfig; source: 'default' | 'short-param' | 'order-json' }> {
-  const { orderId, encodedConfig } = parseRuntimeFlags(search);
+  const { orderId, encodedConfig, templateOverride, bgmOverride } = parseRuntimeFlags(search);
+
+  let baseOrder = DEFAULT_ORDER;
+  let source: 'default' | 'short-param' | 'order-json' = 'default';
 
   if (encodedConfig) {
     const decoded = decodeShortParam(encodedConfig);
     if (decoded) {
-      return { order: mergeOrderConfig(decoded), source: 'short-param' };
+      baseOrder = mergeOrderConfig(decoded);
+      source = 'short-param';
     }
-  }
-
-  if (orderId && /^[a-zA-Z0-9_-]{1,48}$/.test(orderId)) {
+  } else if (orderId && /^[a-zA-Z0-9_-]{1,48}$/.test(orderId)) {
     try {
       const response = await fetch(`/orders/${orderId}.json`, { cache: 'no-cache' });
       if (response.ok) {
         const data = (await response.json()) as Partial<CardOrderConfig>;
-        return { order: mergeOrderConfig(data), source: 'order-json' };
+        baseOrder = mergeOrderConfig(data);
+        source = 'order-json';
       }
     } catch {
       // Fallback to default demo order if order file is missing
     }
   }
 
-  return { order: DEFAULT_ORDER, source: 'default' };
+  if (templateOverride) {
+    baseOrder = {
+      ...baseOrder,
+      template: templateOverride,
+      bgmTrack: bgmOverride || TEMPLATE_CATALOG[templateOverride].defaultBgm,
+    };
+  } else if (bgmOverride) {
+    baseOrder = { ...baseOrder, bgmTrack: bgmOverride };
+  }
+
+  return { order: baseOrder, source };
 }

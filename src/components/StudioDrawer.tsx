@@ -1,7 +1,19 @@
 import { useState } from 'react';
-import { THEME_PALETTES } from '../config/defaultOrder';
+import { BGM_TRACK_LIST } from '../audio/festiveSynth';
+import {
+  HOLIDAY_PRESETS,
+  TEMPLATE_CATALOG,
+  TEMPLATE_LIST,
+  THEME_PALETTES,
+} from '../config/defaultOrder';
 import { encodeOrderToShortParam } from '../config/urlConfig';
-import type { CardOrderConfig, ThemeId } from '../types/card';
+import type {
+  BgmTrackId,
+  CardOrderConfig,
+  HolidayType,
+  TemplateId,
+  ThemeId,
+} from '../types/card';
 
 interface StudioDrawerProps {
   order: CardOrderConfig;
@@ -13,7 +25,8 @@ interface StudioDrawerProps {
 
 /**
  * Creator-only customization drawer (visible only when `?studio=1` is in the URL).
- * Prevents recipient free-riding while making order fulfillment & Shorts recording effortless.
+ * Supports 10 templates, 7 built-in Christmas/Festive BGM tracks, multi-photo tree ornaments,
+ * and buyer short-link generation.
  */
 export function StudioDrawer({
   order,
@@ -27,6 +40,27 @@ export function StudioDrawer({
 
   const updateField = <K extends keyof CardOrderConfig>(key: K, value: CardOrderConfig[K]) => {
     onChangeOrder({ ...order, [key]: value });
+  };
+
+  const handleChangeTemplate = (nextTemplate: TemplateId) => {
+    onChangeOrder({
+      ...order,
+      template: nextTemplate,
+      bgmTrack: TEMPLATE_CATALOG[nextTemplate].defaultBgm,
+    });
+  };
+
+  const handleChangeHoliday = (nextHoliday: HolidayType) => {
+    const preset = HOLIDAY_PRESETS[nextHoliday];
+    onChangeOrder({
+      ...order,
+      holiday: nextHoliday,
+      titleTop: preset.defaultTitleTop,
+      titleBottom: preset.defaultTitleBottom,
+      blessing: preset.defaultBlessing,
+      note: preset.defaultNote,
+      dateStamp: preset.defaultDateStamp,
+    });
   };
 
   const handleCopyShortLink = async () => {
@@ -53,11 +87,7 @@ export function StudioDrawer({
 
   return (
     <div className="studio-dock">
-      <button
-        type="button"
-        className="studio-fab"
-        onClick={() => setOpen((v) => !v)}
-      >
+      <button type="button" className="studio-fab" onClick={() => setOpen((v) => !v)}>
         {open ? '收起定制面板' : '✦ 创作者定制台'}
       </button>
 
@@ -76,18 +106,38 @@ export function StudioDrawer({
           </div>
 
           <div className="studio-grid">
-            <label>
-              订单 ID
-              <input
-                name="orderId"
-                value={order.id}
-                onChange={(e) => updateField('id', e.target.value)}
-                placeholder="xmas-001"
-              />
+            <label className="studio-full">
+              视觉模板（10 套可选，含 7 套 3D 粒子）
+              <select
+                name="template"
+                value={order.template}
+                onChange={(e) => handleChangeTemplate(e.target.value as TemplateId)}
+              >
+                {TEMPLATE_LIST.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.icon} {tpl.name}（{tpl.badge}）
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
-              主题氛围
+              节日 / 场景
+              <select
+                name="holiday"
+                value={order.holiday}
+                onChange={(e) => handleChangeHoliday(e.target.value as HolidayType)}
+              >
+                {Object.values(HOLIDAY_PRESETS).map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.icon} {h.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              配色氛围
               <select
                 name="theme"
                 value={order.theme}
@@ -96,6 +146,21 @@ export function StudioDrawer({
                 {Object.values(THEME_PALETTES).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="studio-full">
+              圣诞 / 节日配乐（7 首内置音乐盒）
+              <select
+                name="bgmTrack"
+                value={order.bgmTrack || 'we-wish'}
+                onChange={(e) => updateField('bgmTrack', e.target.value as BgmTrackId)}
+              >
+                {BGM_TRACK_LIST.map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    🎵 {tr.name} · {tr.timbreLabel} ({tr.englishName})
                   </option>
                 ))}
               </select>
@@ -138,7 +203,7 @@ export function StudioDrawer({
             </label>
 
             <label className="studio-full">
-              逐字浮现主祝福
+              主祝福语
               <input
                 name="blessing"
                 value={order.blessing}
@@ -157,37 +222,45 @@ export function StudioDrawer({
             </label>
 
             <label className="studio-full">
-              买家拍立得照片 URL（选填）
+              自定义挂件照片 URL（会优先挂在 3D 树上，支持填多张用逗号隔开）
               <input
-                name="photoUrl"
-                value={order.photo?.url || ''}
-                onChange={(e) =>
-                  updateField(
-                    'photo',
-                    e.target.value
-                      ? { url: e.target.value, caption: order.photo?.caption || 'Our Christmas' }
-                      : undefined
-                  )
+                name="photoUrls"
+                value={
+                  order.photos?.length
+                    ? order.photos.map((p) => p.url).join(', ')
+                    : order.photo?.url || ''
                 }
-                placeholder="https://... 或 /photos/001.webp"
+                onChange={(e) => {
+                  const urls = e.target.value
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  if (urls.length === 0) {
+                    onChangeOrder({ ...order, photo: undefined, photos: undefined });
+                  } else {
+                    onChangeOrder({
+                      ...order,
+                      photo: { url: urls[0], caption: order.photo?.caption || 'Our Memory' },
+                      photos: urls.map((url, idx) => ({
+                        url,
+                        caption: idx === 0 ? order.photo?.caption || 'Our Memory' : `Memory #${idx + 1}`,
+                      })),
+                    });
+                  }
+                }}
+                placeholder="https://...1.webp, https://...2.webp"
               />
             </label>
 
-            {order.photo?.url && (
-              <label className="studio-full">
-                拍立得配文
-                <input
-                  name="photoCaption"
-                  value={order.photo.caption || ''}
-                  onChange={(e) =>
-                    updateField('photo', {
-                      url: order.photo!.url,
-                      caption: e.target.value,
-                    })
-                  }
-                />
-              </label>
-            )}
+            <label className="studio-full">
+              自定义 MP3 音乐链接（选填，留空则播上方内置音乐盒）
+              <input
+                name="bgmUrl"
+                value={order.bgmUrl || ''}
+                onChange={(e) => updateField('bgmUrl', e.target.value || undefined)}
+                placeholder="/audio/christmas.mp3 或 https://..."
+              />
+            </label>
           </div>
 
           <div className="studio-footer">
