@@ -162,7 +162,17 @@ export interface RuntimeFlags {
   encodedConfig: string | null;
   templateOverride: TemplateId | null;
   bgmOverride: BgmTrackId | null;
+  loveName: string | null;
   isCustomDelivery: boolean;
+}
+
+function formatLoveName(raw: string): string {
+  const trimmed = raw.trim().slice(0, 32);
+  if (!trimmed) return '';
+  if (/^[a-z]+$/.test(trimmed)) {
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  }
+  return trimmed;
 }
 
 export function parseRuntimeFlags(search: string = window.location.search): RuntimeFlags {
@@ -175,6 +185,8 @@ export function parseRuntimeFlags(search: string = window.location.search): Runt
     rawBgm && rawBgm in BGM_TRACKS ? (rawBgm as BgmTrackId) : null;
   const orderId = params.get('o');
   const encodedConfig = params.get('c');
+  const rawLove = params.get('love') || params.get('to');
+  const loveName = rawLove ? formatLoveName(rawLove) || null : null;
   return {
     studioMode: params.get('studio') === '1',
     autoplayMode: params.get('autoplay') === '1',
@@ -182,14 +194,16 @@ export function parseRuntimeFlags(search: string = window.location.search): Runt
     encodedConfig,
     templateOverride,
     bgmOverride,
-    isCustomDelivery: Boolean(orderId || encodedConfig),
+    loveName,
+    isCustomDelivery: Boolean(orderId || encodedConfig || loveName),
   };
 }
 
 export async function resolveOrderFromUrl(
   search: string = window.location.search
 ): Promise<{ order: CardOrderConfig; source: 'default' | 'short-param' | 'order-json' }> {
-  const { orderId, encodedConfig, templateOverride, bgmOverride } = parseRuntimeFlags(search);
+  const { orderId, encodedConfig, templateOverride, bgmOverride, loveName } =
+    parseRuntimeFlags(search);
 
   let baseOrder = DEFAULT_ORDER;
   let source: 'default' | 'short-param' | 'order-json' = 'default';
@@ -211,6 +225,14 @@ export async function resolveOrderFromUrl(
     } catch {
       // Fallback to default demo order if order file is missing
     }
+  }
+
+  if (loveName) {
+    baseOrder = {
+      ...baseOrder,
+      to: loveName,
+      template: templateOverride || 'aurora-lake-christmas',
+    };
   }
 
   if (templateOverride) {

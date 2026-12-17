@@ -3,6 +3,7 @@ export type HolidayType = 'christmas' | 'newyear' | 'spring' | 'valentine' | 'bi
 export type ThemeId = 'warm-gold' | 'winter-pastel' | 'midnight-glow';
 
 export type TemplateId =
+  | 'aurora-lake-christmas'
   | 'stardust-tree'
   | 'crystal-snowglobe'
   | 'aurora-pine'

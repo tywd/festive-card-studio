@@ -41,6 +41,16 @@ export interface HolidayMeta {
 }
 
 export const TEMPLATE_CATALOG: Record<TemplateId, TemplateMeta> = {
+  'aurora-lake-christmas': {
+    id: 'aurora-lake-christmas',
+    name: '极光雪湖圣诞树',
+    shortName: '圣诞快乐',
+    icon: '🎄',
+    badge: '圣诞主推',
+    tagline: '雪山湖畔星漩拆礼 + 丝带编织圣诞树 + 水晶球穿越 + 极光烟花手写祝福',
+    defaultBgm: 'we-wish',
+    is3DParticle: false,
+  },
   'stardust-tree': {
     id: 'stardust-tree',
     name: '3D 星尘粒子树',
@@ -144,6 +154,7 @@ export const TEMPLATE_CATALOG: Record<TemplateId, TemplateMeta> = {
 };
 
 export const TEMPLATE_LIST: TemplateMeta[] = [
+  TEMPLATE_CATALOG['aurora-lake-christmas'],
   TEMPLATE_CATALOG['cyber-holo-tree'],
   TEMPLATE_CATALOG['holo-collectible'],
   TEMPLATE_CATALOG['fireworks-cinema'],
@@ -248,12 +259,12 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
 export const DEFAULT_ORDER: CardOrderConfig = {
   id: 'demo-festive-2026',
   holiday: 'christmas',
-  theme: 'warm-gold',
-  template: 'cyber-holo-tree',
-  bgmTrack: 'jingle-bells',
+  theme: 'winter-pastel',
+  template: 'aurora-lake-christmas',
+  bgmTrack: 'we-wish',
   titleTop: 'Merry',
   titleBottom: 'Christmas',
-  to: '最可爱的你',
+  to: 'Yuki',
   from: '圣诞老人派来的我',
   blessing: 'All I want for Christmas is you 🎄✨',
   note: '愿这个平安夜的每一片雪花，都替我拥抱你；新的一年，快乐与平安常伴。',

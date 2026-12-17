@@ -11,6 +11,7 @@ import { StudioDrawer } from './components/StudioDrawer';
 import { TemplateSwitcherBar } from './components/TemplateSwitcherBar';
 import { DEFAULT_ORDER, TEMPLATE_CATALOG, THEME_PALETTES } from './config/defaultOrder';
 import { parseRuntimeFlags, resolveOrderFromUrl } from './config/urlConfig';
+import AuroraLakeChristmasTemplate from './templates/AuroraLakeChristmasTemplate';
 import FireworksCinemaTemplate from './templates/FireworksCinemaTemplate';
 import HoloCollectibleTemplate from './templates/HoloCollectibleTemplate';
 import type { BgmTrackId, CardOrderConfig, TemplateId } from './types/card';
@@ -43,6 +44,8 @@ export function App() {
   const audioRef = useRef<FestiveAudioEngine | null>(null);
   const timersRef = useRef<number[]>([]);
   const touchStartXRef = useRef<number | null>(null);
+  const templateRef = useRef<TemplateId>(order.template);
+  templateRef.current = order.template;
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -113,6 +116,11 @@ export function App() {
       setShowTitle(false);
       setShowBlessing(false);
       setShowNote(false);
+
+      // Aurora Lake Christmas runs its own self-contained 60fps Canvas timeline; skip felt-diorama timers to avoid mid-animation React re-renders
+      if (templateRef.current === 'aurora-lake-christmas') {
+        return;
+      }
 
       schedule(() => {
         setPhase('scene-1');
@@ -217,6 +225,11 @@ export function App() {
     const nextBgm = TEMPLATE_CATALOG[nextTemplate].defaultBgm;
     setOrder((prev) => ({ ...prev, template: nextTemplate, bgmTrack: nextBgm }));
     audioRef.current?.setTrack(nextBgm);
+    if (nextTemplate === 'aurora-lake-christmas') {
+      clearTimers();
+      setPhase('idle');
+      return;
+    }
     if (phase !== 'idle') {
       runChoreography(false);
     }
@@ -247,6 +260,7 @@ export function App() {
   const isOpened = phase !== 'idle';
   const showCamcorderHud = phase === 'scene-1';
   const hideScenesForBokeh = phase === 'idle' || phase === 'lead-in' || phase === 'bokeh-breath';
+  const isCinemaTemplate = order.template === 'aurora-lake-christmas';
   const showTemplateSwitcher = !flags.autoplayMode && (!flags.isCustomDelivery || flags.studioMode);
 
   return (
@@ -262,7 +276,7 @@ export function App() {
       }
     >
       <div
-        className="card-stage"
+        className={`card-stage ${isCinemaTemplate ? 'card-stage--cinema' : ''}`}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -334,6 +348,20 @@ export function App() {
               </div>
             }
           >
+            {order.template === 'aurora-lake-christmas' && (
+              <AuroraLakeChristmasTemplate
+                order={order}
+                isOpened={isOpened}
+                autoplayMode={flags.autoplayMode}
+                replayKey={replayKey}
+                parallax={parallax}
+                onOpen={() => runChoreography(true)}
+                onUpdateRecipient={(name) => {
+                  setOrder((prev) => ({ ...prev, to: name }));
+                  document.title = `${order.titleTop} ${order.titleBottom} · For ${name}`;
+                }}
+              />
+            )}
             {tplMeta.is3DParticle && (
               <StardustTreeTemplate
                 order={order}
@@ -421,8 +449,8 @@ export function App() {
           </div>
         )}
 
-        {/* Interactive opening ritual */}
-        {phase === 'idle' && (
+        {/* Interactive opening ritual (aurora-lake-christmas uses its own built-in Act 0 lake vortex intro) */}
+        {phase === 'idle' && !isCinemaTemplate && (
           <OpeningRitual
             to={order.to}
             from={order.from}

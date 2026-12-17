@@ -2564,3 +2564,422 @@ body,
   justify-content: center;
   gap: 8px;
 }
+
+
+/* ==========================================================================
+   Aurora Lake Christmas Tree (Full-bleed Cinema Replica + Responsive Mobile)
+   ========================================================================== */
+@media (min-width: 560px) {
+  .card-stage.card-stage--cinema {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .card-stage--cinema .floating-controls {
+    left: 20px;
+    right: auto;
+    bottom: 18px;
+    width: auto;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+}
+
+.aurora-lake-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #020612;
+}
+
+.aurora-lake-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Golden foil cursive script typography matching reference video */
+.aurora-script-title {
+  display: inline-block;
+  font-family: 'Great Vibes', 'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', var(--font-serif);
+  font-weight: 400;
+  line-height: 1.24;
+  letter-spacing: 0.02em;
+  background: linear-gradient(
+    180deg,
+    #fff9e4 0%,
+    #f9e2a4 44%,
+    #e5bc66 78%,
+    #f7dc92 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(255, 214, 126, 0.56))
+    drop-shadow(0 2px 6px rgba(10, 18, 36, 0.8));
+  padding: 0 0.14em;
+  white-space: nowrap;
+}
+
+/* Act 0 Opening Ritual Overlay (For Yuki / 有人为你准备了一场雪 / 拆开礼物) */
+.aurora-intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20% 20px 8%;
+  pointer-events: none;
+  animation: auroraFadeIn 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aurora-intro-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 10px;
+}
+
+.aurora-intro-hairline {
+  width: clamp(32px, 8vw, 96px);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 226, 160, 0), rgba(255, 228, 168, 0.55));
+}
+
+.aurora-intro-hairline--right {
+  background: linear-gradient(90deg, rgba(255, 228, 168, 0.55), rgba(255, 226, 160, 0));
+}
+
+.aurora-script-title--intro {
+  margin: 0;
+  font-size: clamp(46px, 7.6vw, 84px);
+}
+
+.aurora-intro-subtitle {
+  margin: 4px 0 34px;
+  font-size: clamp(14px, 1.8vw, 20px);
+  font-weight: 300;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgba(238, 245, 255, 0.92);
+  text-shadow: 0 2px 14px rgba(4, 12, 28, 0.9);
+}
+
+.aurora-open-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 196px;
+  height: 52px;
+  padding: 0 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 206, 146, 0.56);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 38, 66, 0.78) 0%,
+    rgba(13, 24, 46, 0.84) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f6eedc;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 242, 204, 0.25),
+    0 0 24px rgba(235, 198, 122, 0.18);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.aurora-open-pill:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255, 226, 158, 0.92);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 246, 214, 0.4),
+    0 0 34px rgba(255, 214, 126, 0.36);
+}
+
+.aurora-open-pill:active {
+  transform: scale(0.98);
+}
+
+.aurora-gift-icon {
+  width: 18px;
+  height: 18px;
+  color: #f1d38f;
+  flex-shrink: 0;
+}
+
+/* Act 4 Star-Written Calligraphy Overlay (k6_finale.jpg) */
+.aurora-finale-calligraphy {
+  position: absolute;
+  left: 6.5%;
+  top: 23%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.aurora-calligraphy-line {
+  position: relative;
+  display: inline-block;
+}
+
+.aurora-script-title--main {
+  font-size: clamp(38px, 5.4vw, 72px);
+}
+
+.aurora-script-title--sub {
+  font-size: clamp(22px, 3vw, 40px);
+}
+
+.aurora-writing-spark {
+  position: absolute;
+  top: 52%;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.aurora-writing-spark::before,
+.aurora-writing-spark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #ffffff 0%, #ffe6a0 40%, rgba(255, 210, 110, 0) 72%);
+}
+
+.aurora-writing-spark::before {
+  width: 46px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.aurora-writing-spark::after {
+  width: 3px;
+  height: 32px;
+  border-radius: 999px;
+  box-shadow: 0 0 16px 6px rgba(255, 232, 165, 0.8);
+}
+
+.aurora-writing-spark--sub {
+  width: 24px;
+  height: 24px;
+}
+
+.aurora-writing-spark--sub::before {
+  width: 34px;
+  height: 2.4px;
+}
+
+.aurora-writing-spark--sub::after {
+  width: 2.4px;
+  height: 22px;
+}
+
+/* Bottom-Right Share CTA Pill ("做一棵送给朋友", matching f_02.jpg) */
+.aurora-share-pill {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 206, 146, 0.5);
+  background: rgba(12, 24, 46, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f4ead6;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  animation: auroraFadeIn 700ms ease both;
+  transition: transform 200ms ease, border-color 200ms ease, background 200ms ease;
+}
+
+.aurora-share-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 224, 154, 0.9);
+  background: rgba(18, 36, 66, 0.82);
+}
+
+/* Quick Friend Name Customize Modal */
+.aurora-share-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 8, 18, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: auroraFadeIn 220ms ease both;
+}
+
+.aurora-share-modal {
+  position: relative;
+  width: min(400px, 92%);
+  padding: 26px 24px 22px;
+  border-radius: 22px;
+  border: 1px solid rgba(240, 210, 148, 0.36);
+  background: linear-gradient(160deg, rgba(16, 30, 56, 0.95), rgba(8, 15, 32, 0.97));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  color: #f7f1e3;
+  text-align: center;
+}
+
+.aurora-share-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffe9b5;
+}
+
+.aurora-share-desc {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(220, 232, 248, 0.78);
+}
+
+.aurora-share-desc code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 224, 156, 0.14);
+  color: #ffe09a;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.aurora-share-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(235, 206, 148, 0.4);
+  background: rgba(5, 12, 26, 0.75);
+  color: #ffffff;
+  font-size: 15px;
+  outline: none;
+  margin-bottom: 16px;
+}
+
+.aurora-share-input:focus {
+  border-color: #ffd982;
+  box-shadow: 0 0 0 3px rgba(255, 217, 130, 0.16);
+}
+
+.aurora-share-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.aurora-share-btn {
+  flex: 1;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(235, 206, 148, 0.42);
+  background: rgba(24, 42, 74, 0.7);
+  color: #f7efe0;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.aurora-share-btn--primary {
+  border-color: rgba(255, 224, 152, 0.8);
+  background: linear-gradient(135deg, #f0c975 0%, #c8943a 100%);
+  color: #161006;
+  font-weight: 600;
+}
+
+.aurora-share-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(235, 240, 250, 0.7);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Mobile portrait framing for calligraphy & share pill */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .aurora-intro-overlay {
+    padding: 46% 18px 8%;
+  }
+
+  .aurora-intro-subtitle {
+    margin: 6px 0 28px;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background: radial-gradient(ellipse at center, rgba(6, 16, 34, 0.56), rgba(6, 16, 34, 0));
+  }
+
+  .aurora-finale-calligraphy {
+    left: 50%;
+    top: 11%;
+    transform: translateX(-50%);
+    width: 92%;
+  }
+
+  .aurora-script-title--main {
+    font-size: clamp(34px, 10vw, 52px);
+  }
+
+  .aurora-script-title--sub {
+    font-size: clamp(20px, 5.8vw, 30px);
+  }
+
+  .aurora-share-pill {
+    right: 14px;
+    bottom: 66px;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+}
+
+@keyframes auroraFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
