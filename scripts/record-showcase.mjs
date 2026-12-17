@@ -32,7 +32,7 @@ const hasFlag = (name) => args.includes(`--${name}`);
 const MODE = readArg('mode', 'switch-reel'); // 'switch-reel' | 'single'
 const SINGLE_TPL = readArg('tpl', 'cyber-holo-tree');
 const CUSTOM_BGM = readArg('bgm', '');
-const HOOK_TEXT = readArg('hook', '把专属祝福做成 3D 动效电子贺卡');
+const HOOK_TEXT = readArg('hook', '把祝福挂在 3D 圣诞树上');
 const SKIP_LANDSCAPE = hasFlag('no-landscape');
 const PORT = Number(readArg('port', '4179'));
 
@@ -175,12 +175,10 @@ async function smoothHoverFigureEight(page, cx, cy, rx, ry, durationMs = 2400) {
  * 2) 镭射卡: Tilt rainbow foil -> Switch 2 foil finishes -> Flip to full back blessing letter -> Confetti -> Flip front
  * 3) 烟花夜: Full glass blessing card -> Multi-salvo fireworks -> Pure unobstructed fireworks sky -> Restore blessing card
  */
-async function runSwitchReelChoreography(page, baseUrl) {
-  await page.goto(`${baseUrl}/?tpl=cyber-holo-tree&bgm=jingle-bells`, {
-    waitUntil: 'networkidle',
-  });
+async function runSwitchReelChoreography(page) {
   await injectTouchRippleOverlay(page);
-  await page.waitForTimeout(1300);
+  // Brief crisp envelope intro (WebGL & textures are already warmed up before recorder started!)
+  await page.waitForTimeout(650);
 
   // ================= 1. 赛博霓虹粒子树 (cyber-holo-tree) =================
   console.log('🎬 [1/3] 拆封进入：赛博霓虹粒子树（含多张挂件照旋转放大 + 炸散星海贺卡）');
@@ -298,11 +296,8 @@ async function runSwitchReelChoreography(page, baseUrl) {
   }
 }
 
-async function runSingleAutoplayChoreography(page, baseUrl, tpl) {
+async function runSingleAutoplayChoreography(page, tpl) {
   console.log(`🎬 录屏单模板自动演示：${tpl}`);
-  await page.goto(`${baseUrl}/?autoplay=1&tpl=${encodeURIComponent(tpl)}`, {
-    waitUntil: 'networkidle',
-  });
   await page.waitForTimeout(12000);
 }
 
@@ -366,7 +361,7 @@ async function startCdpRecorder(page, rawMp4Path) {
         const nextTs = i + 1 < frames.length ? frames[i + 1].ts : frames[i].ts + 0.033;
         const rawGap = Math.max(0.012, nextTs - frames[i].ts);
         if (rawGap * 1000 > maxRawGapMs) maxRawGapMs = rawGap * 1000;
-        const safeDur = Math.min(rawGap, 0.16);
+        const safeDur = Math.min(rawGap, 0.085);
         lines.push(`file '${frames[i].file.replace(/'/g, "'\\''")}'`);
         lines.push(`duration ${safeDur.toFixed(4)}`);
       }
@@ -414,9 +409,9 @@ function composeFinalVideos({ rawVideoPath, audioPath, outputBaseName }) {
   const verticalOut = path.join(RENDERS_DIR, `${outputBaseName}-9x16.mp4`);
   const landscapeOut = path.join(RENDERS_DIR, `${outputBaseName}-16x9.mp4`);
 
-  // Opening hook ONLY during envelope cover (0.15s–1.8s) so zero cards/titles are ever obscured!
+  // Opening hook cleanly framed at top during initial 1.65s without blocking the 3D tree or cards
   const hookFilter = fontPath
-    ? `,drawtext=fontfile='${fontPath}':text='${escapeDrawtext(HOOK_TEXT)}':fontcolor=0xFFF5DC:fontsize=42:box=1:boxcolor=0x120B08@0.72:boxborderw=18:x=(w-text_w)/2:y=190:enable='between(t,0.15,1.8)'`
+    ? `,drawtext=fontfile='${fontPath}':text='${escapeDrawtext(HOOK_TEXT)}':fontcolor=0xFFF5DC:fontsize=44:box=1:boxcolor=0x120B08@0.74:boxborderw=18:x=(w-text_w)/2:y=190:enable='between(t,0.0,1.65)'`
     : '';
 
   // 1. Clean 9:16 vertical MP4 WITHOUT any audio track (pure visual master)
@@ -566,13 +561,36 @@ async function main() {
     });
 
     const page = await context.newPage();
+    // Navigate & fully warm up Three.js WebGL shaders, particles, and ornament CanvasTextures
+    // BEFORE starting CDP screencast — eliminates both white frame AND 0–2s particle stutter!
+    const entryUrl =
+      MODE === 'single'
+        ? `${baseUrl}/?autoplay=1&tpl=${encodeURIComponent(SINGLE_TPL)}`
+        : `${baseUrl}/?tpl=cyber-holo-tree&bgm=jingle-bells`;
+    await page.goto(entryUrl, { waitUntil: 'networkidle' });
+    await page.locator('.tpl-stardust-canvas canvas').waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+    // Let WebGL compile shaders & render 35 smooth warm-up frames before frame 0 is recorded
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          let count = 0;
+          const step = () => {
+            count += 1;
+            if (count >= 35) resolve();
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        })
+    );
+    await page.waitForTimeout(500);
+
     const rawVideoPath = path.join(TMP_DIR, 'raw-capture.mp4');
     const recorder = await startCdpRecorder(page, rawVideoPath);
 
     if (MODE === 'single') {
-      await runSingleAutoplayChoreography(page, baseUrl, SINGLE_TPL);
+      await runSingleAutoplayChoreography(page, SINGLE_TPL);
     } else {
-      await runSwitchReelChoreography(page, baseUrl);
+      await runSwitchReelChoreography(page);
     }
 
     const frameCount = await recorder.stop();
